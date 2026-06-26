@@ -1,8 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import Bookmark
-from app.schemas import BookmarkOut
+from app.schemas import BookmarkIn, BookmarkOut
 
 router = APIRouter(prefix='/bookmarks', tags=['bookmarks'])
 
@@ -16,3 +16,18 @@ def get_db():
 @router.get('', response_model=list[BookmarkOut])
 def list_bookmarks(db: Session = Depends(get_db)):
     return db.query(Bookmark).order_by(Bookmark.id.desc()).all()
+
+@router.get('/{bookmark_id}', response_model=BookmarkOut)
+def get_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
+    row = db.get(Bookmark, bookmark_id)
+    if not row:
+        raise HTTPException(404, 'not found')
+    return row
+
+@router.post('', response_model=BookmarkOut, status_code=201)
+def create_bookmark(payload: BookmarkIn, db: Session = Depends(get_db)):
+    row = Bookmark(url=str(payload.url), title=payload.title)
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
