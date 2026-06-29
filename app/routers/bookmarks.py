@@ -31,3 +31,14 @@ def create_bookmark(payload: BookmarkIn, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(row)
     return row
+
+@router.put('/{bookmark_id}', response_model=BookmarkOut)
+def update_bookmark(bookmark_id: int, payload: BookmarkIn, db: Session = Depends(get_db)):
+    row = db.get(Bookmark, bookmark_id)
+    if not row:
+        raise HTTPException(404, 'not found')
+    row.url = str(payload.url)
+    row.title = payload.title
+    db.commit()
+    db.refresh(row)
+    return row
