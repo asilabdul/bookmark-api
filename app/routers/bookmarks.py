@@ -42,3 +42,11 @@ def update_bookmark(bookmark_id: int, payload: BookmarkIn, db: Session = Depends
     db.commit()
     db.refresh(row)
     return row
+
+@router.delete('/{bookmark_id}', status_code=204)
+def delete_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
+    row = db.get(Bookmark, bookmark_id)
+    if not row:
+        raise HTTPException(404, 'not found')
+    db.delete(row)
+    db.commit()
