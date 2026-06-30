@@ -10,4 +10,7 @@ class Bookmark(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     url: Mapped[str] = mapped_column(String(2048), unique=True)
     title: Mapped[str] = mapped_column(String(300))
+    tags: Mapped[str] = mapped_column(String(500), default='')
+    notes: Mapped[str] = mapped_column(Text, default='')
+    favorite: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
