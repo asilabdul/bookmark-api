@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import Bookmark
 from app.schemas import BookmarkIn, BookmarkOut
+from app.serialize import to_out
 
 router = APIRouter(prefix='/bookmarks', tags=['bookmarks'])
 
@@ -13,35 +14,49 @@ def get_db():
     finally:
         db.close()
 
+def pack(payload: BookmarkIn) -> dict:
+    return {
+        'url': str(payload.url),
+        'title': payload.title,
+        'tags': ','.join(payload.tags),
+        'notes': payload.notes,
+        'favorite': payload.favorite,
+    }
+
 @router.get('', response_model=list[BookmarkOut])
-def list_bookmarks(db: Session = Depends(get_db)):
-    return db.query(Bookmark).order_by(Bookmark.id.desc()).all()
+def list_bookmarks(tag: str | None = None, db: Session = Depends(get_db)):
+    q = db.query(Bookmark)
+    rows = q.order_by(Bookmark.id.desc()).all()
+    out = [to_out(r) for r in rows]
+    if tag:
+        out = [b for b in out if tag in b.tags]
+    return out
 
 @router.get('/{bookmark_id}', response_model=BookmarkOut)
 def get_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
     row = db.get(Bookmark, bookmark_id)
     if not row:
         raise HTTPException(404, 'not found')
-    return row
+    return to_out(row)
 
 @router.post('', response_model=BookmarkOut, status_code=201)
 def create_bookmark(payload: BookmarkIn, db: Session = Depends(get_db)):
-    row = Bookmark(url=str(payload.url), title=payload.title)
+    row = Bookmark(**pack(payload))
     db.add(row)
     db.commit()
     db.refresh(row)
-    return row
+    return to_out(row)
 
 @router.put('/{bookmark_id}', response_model=BookmarkOut)
 def update_bookmark(bookmark_id: int, payload: BookmarkIn, db: Session = Depends(get_db)):
     row = db.get(Bookmark, bookmark_id)
     if not row:
         raise HTTPException(404, 'not found')
-    row.url = str(payload.url)
-    row.title = payload.title
+    for key, value in pack(payload).items():
+        setattr(row, key, value)
     db.commit()
     db.refresh(row)
-    return row
+    return to_out(row)
 
 @router.delete('/{bookmark_id}', status_code=204)
 def delete_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
