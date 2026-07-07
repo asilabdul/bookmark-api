@@ -4,6 +4,7 @@ from app.db import SessionLocal
 from app.models import Bookmark
 from app.schemas import BookmarkIn, BookmarkOut
 from app.serialize import to_out
+from app.search import search_bookmarks
 
 router = APIRouter(prefix='/bookmarks', tags=['bookmarks'])
 
@@ -15,18 +16,11 @@ def get_db():
         db.close()
 
 def pack(payload: BookmarkIn) -> dict:
-    return {
-        'url': str(payload.url),
-        'title': payload.title,
-        'tags': ','.join(payload.tags),
-        'notes': payload.notes,
-        'favorite': payload.favorite,
-    }
+    return {'url': str(payload.url), 'title': payload.title, 'tags': ','.join(payload.tags), 'notes': payload.notes, 'favorite': payload.favorite}
 
 @router.get('', response_model=list[BookmarkOut])
-def list_bookmarks(tag: str | None = None, db: Session = Depends(get_db)):
-    q = db.query(Bookmark)
-    rows = q.order_by(Bookmark.id.desc()).all()
+def list_bookmarks(tag: str | None = None, q: str | None = None, db: Session = Depends(get_db)):
+    rows = search_bookmarks(db, q) if q else db.query(Bookmark).order_by(Bookmark.id.desc()).all()
     out = [to_out(r) for r in rows]
     if tag:
         out = [b for b in out if tag in b.tags]
