@@ -1,6 +1,8 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.auth import require_key
 from app.db import SessionLocal
 from app.models import Bookmark
 from app.schemas import BookmarkIn, BookmarkOut
@@ -35,7 +37,7 @@ def get_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, 'not found')
     return to_out(row)
 
-@router.post('', response_model=BookmarkOut, status_code=201)
+@router.post('', response_model=BookmarkOut, status_code=201, dependencies=[Depends(require_key)])
 def create_bookmark(payload: BookmarkIn, db: Session = Depends(get_db)):
     row = Bookmark(**pack(payload))
     db.add(row)
@@ -47,18 +49,19 @@ def create_bookmark(payload: BookmarkIn, db: Session = Depends(get_db)):
     db.refresh(row)
     return to_out(row)
 
-@router.put('/{bookmark_id}', response_model=BookmarkOut)
+@router.put('/{bookmark_id}', response_model=BookmarkOut, dependencies=[Depends(require_key)])
 def update_bookmark(bookmark_id: int, payload: BookmarkIn, db: Session = Depends(get_db)):
     row = db.get(Bookmark, bookmark_id)
     if not row:
         raise HTTPException(404, 'not found')
     for key, value in pack(payload).items():
         setattr(row, key, value)
+    row.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(row)
     return to_out(row)
 
-@router.delete('/{bookmark_id}', status_code=204)
+@router.delete('/{bookmark_id}', status_code=204, dependencies=[Depends(require_key)])
 def delete_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
     row = db.get(Bookmark, bookmark_id)
     if not row:
