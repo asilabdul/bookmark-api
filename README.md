@@ -11,12 +11,6 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-## Endpoints
+Writes are open unless `BOOKMARK_API_KEY` is set. Then send `X-API-Key`.
 
-- `GET /health`
-- `GET /bookmarks?q=&tag=&limit=&offset=`
-- `POST /bookmarks`
-- `PUT /bookmarks/{id}`
-- `DELETE /bookmarks/{id}`
-
-Set `BOOKMARK_API_KEY` to require `X-API-Key` on writes.
+`GET /export.json` dumps the whole library.
