@@ -7,6 +7,7 @@ class BookmarkIn(BaseModel):
     tags: list[str] = []
     notes: str = ''
     favorite: bool = False
+    collection: str = 'inbox'
 
 class BookmarkOut(BaseModel):
     id: int
@@ -15,5 +16,6 @@ class BookmarkOut(BaseModel):
     tags: list[str]
     notes: str
     favorite: bool
+    collection: str = 'inbox'
     created_at: datetime
     model_config = {'from_attributes': True}
